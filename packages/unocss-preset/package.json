@@ -1,0 +1,25 @@
+{
+  "name": "@cargo/unocss-preset",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "Layered styling: Pico base ⊕ UnoCSS engine ⊕ Tachyons-style utilities ⊕ attributify, driven by @cargo/tokens.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "oxlint src",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist .turbo *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@cargo/tokens": "workspace:*"
+  },
+  "peerDependencies": {
+    "unocss": "^66.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "unocss": "^66.0.0"
+  }
+}

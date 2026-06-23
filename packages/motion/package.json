@@ -1,0 +1,26 @@
+{
+  "name": "@cargo/motion",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "Universal animation adapter. One interface; GSAP, AutoAnimate and native engines behind it, hot-swappable at runtime.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "oxlint src",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist .turbo *.tsbuildinfo"
+  },
+  "peerDependencies": {
+    "@formkit/auto-animate": "*",
+    "gsap": "*"
+  },
+  "peerDependenciesMeta": {
+    "gsap": { "optional": true },
+    "@formkit/auto-animate": { "optional": true }
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2"
+  }
+}
