@@ -56,6 +56,10 @@ interface ProjectSpec {
   readonly fg: string
   readonly tags: ReadonlyArray<string>
   readonly status: PublishStatus
+  /** Which design-system theme this template renders under. */
+  readonly theme: SiteTheme
+  /** Human label for the layout pattern, shown under the wireframe. */
+  readonly archetype: string
   readonly blocks: ReadonlyArray<Block>
 }
 
@@ -63,6 +67,7 @@ const SPECS: ReadonlyArray<ProjectSpec> = [
   {
     id: 'aurelia', slug: 'aurelia-ss26', title: 'Aurelia — SS26', year: 2026,
     bg: '#0a0a0b', fg: '#e8d3c0', tags: ['Fashion', 'Lookbook'], status: 'scheduled',
+    theme: 'noir', archetype: 'Editorial',
     blocks: [
       { id: bid('aurelia-h'), kind: 'text', span: 12, style: 'display', align: 'start', content: 'Aurelia' },
       { id: bid('aurelia-1'), kind: 'image', span: 8, media: mid('m-aurelia-0'), ratio: AspectRatio.preset('editorial'), fit: 'cover' },
@@ -73,6 +78,7 @@ const SPECS: ReadonlyArray<ProjectSpec> = [
   {
     id: 'monolith', slug: 'monolith', title: 'Monolith', year: 2025,
     bg: '#121214', fg: '#dedee2', tags: ['Industrial', 'Product'], status: 'published',
+    theme: 'noir', archetype: 'Centered',
     blocks: [
       { id: bid('mono-h'), kind: 'text', span: 12, style: 'display', align: 'center', content: 'Monolith' },
       { id: bid('mono-1'), kind: 'image', span: 12, media: mid('m-mono-0'), ratio: AspectRatio.preset('cinema'), fit: 'cover' },
@@ -82,18 +88,43 @@ const SPECS: ReadonlyArray<ProjectSpec> = [
   {
     id: 'veil', slug: 'veil', title: 'Veil', year: 2025,
     bg: '#1a1814', fg: '#f4f0e9', tags: ['Editorial'], status: 'published',
+    theme: 'noir', archetype: 'Split',
     blocks: [
-      { id: bid('veil-1'), kind: 'image', span: 7, media: mid('m-veil-0'), ratio: AspectRatio.preset('photo'), fit: 'cover' },
-      { id: bid('veil-t'), kind: 'text', span: 5, style: 'body', align: 'start', content: 'Sheer layers, photographed in raking light.' },
+      { id: bid('veil-1'), kind: 'image', span: 8, media: mid('m-veil-0'), ratio: AspectRatio.preset('photo'), fit: 'cover' },
+      { id: bid('veil-t'), kind: 'text', span: 4, style: 'body', align: 'start', content: 'Sheer layers, photographed in raking light.' },
     ],
   },
   {
     id: 'cobalt', slug: 'cobalt', title: 'Cobalt Works', year: 2024,
     bg: '#0a0a0b', fg: '#c79a78', tags: ['Furniture', 'Industrial'], status: 'published',
+    theme: 'noir', archetype: 'Duo-grid',
     blocks: [
       { id: bid('cobalt-h'), kind: 'text', span: 12, style: 'heading', align: 'start', content: 'Cobalt Works' },
       { id: bid('cobalt-1'), kind: 'image', span: 6, media: mid('m-cobalt-0'), ratio: AspectRatio.preset('classic'), fit: 'cover' },
       { id: bid('cobalt-2'), kind: 'image', span: 6, media: mid('m-cobalt-1'), ratio: AspectRatio.preset('classic'), fit: 'cover' },
+    ],
+  },
+  {
+    id: 'lumen', slug: 'lumen', title: 'Lumen', year: 2026,
+    bg: '#f4f0e9', fg: '#1a1814', tags: ['Editorial', 'Print'], status: 'published',
+    theme: 'bone', archetype: 'Light editorial',
+    blocks: [
+      { id: bid('lumen-h'), kind: 'text', span: 12, style: 'display', align: 'start', content: 'Lumen' },
+      { id: bid('lumen-1'), kind: 'image', span: 6, media: mid('m-lumen-0'), ratio: AspectRatio.preset('portrait'), fit: 'cover' },
+      { id: bid('lumen-2'), kind: 'image', span: 6, media: mid('m-lumen-1'), ratio: AspectRatio.preset('portrait'), fit: 'cover' },
+      { id: bid('lumen-q'), kind: 'text', span: 8, style: 'quote', align: 'start', content: 'Light, paper and the space between.' },
+    ],
+  },
+  {
+    id: 'ledger', slug: 'ledger', title: 'Ledger', year: 2024,
+    bg: '#0a0a0b', fg: '#dedee2', tags: ['Index', 'Type'], status: 'draft',
+    theme: 'noir', archetype: 'Text-forward',
+    blocks: [
+      { id: bid('ledger-h'), kind: 'text', span: 12, style: 'display', align: 'start', content: 'Ledger' },
+      { id: bid('ledger-1'), kind: 'text', span: 8, style: 'body', align: 'start', content: 'An index of works, set in type before image.' },
+      { id: bid('ledger-d'), kind: 'divider', span: 12, variant: 'hairline' },
+      { id: bid('ledger-2'), kind: 'text', span: 6, style: 'body', align: 'start', content: 'Selected projects, 2019—2024.' },
+      { id: bid('ledger-3'), kind: 'image', span: 6, media: mid('m-ledger-0'), ratio: AspectRatio.preset('wide'), fit: 'cover' },
     ],
   },
 ]
@@ -154,12 +185,39 @@ function seedSite(): Site {
   return site
 }
 
+/**
+ * A template is a distinct site *design* — a seeded `Project` plus the
+ * presentation metadata (theme, layout archetype) the gallery browses by. It is
+ * an app-level view over the immutable domain `Project`, not a new entity.
+ */
+export interface TemplateView {
+  readonly project: Project
+  readonly theme: SiteTheme
+  readonly archetype: string
+  readonly blockCount: number
+}
+
 export function useStudio() {
   const site = useState<Site>('cargo:site', seedSite)
 
   const projects = computed<ReadonlyArray<Project>>(() =>
     [...site.value.projects.values()].sort((a, b) => b.year - a.year),
   )
+
+  /** Templates in curated browse order (the seed order), each a design to pick. */
+  const templates = computed<ReadonlyArray<TemplateView>>(() =>
+    SPECS.flatMap((spec) => {
+      const project = site.value.projects.get(brandId<'ProjectId'>(`proj-${spec.id}`))
+      return project
+        ? [{ project, theme: spec.theme, archetype: spec.archetype, blockCount: project.blocks.length }]
+        : []
+    }),
+  )
+
+  /** The design metadata for a project slug, if it is a known template. */
+  function templateBySlug(slug: string): TemplateView | undefined {
+    return templates.value.find((t) => t.project.slug === slug)
+  }
 
   function projectBySlug(slug: string): Project | undefined {
     return projects.value.find((p) => p.slug === slug)
@@ -223,6 +281,8 @@ export function useStudio() {
   return {
     site,
     projects,
+    templates,
+    templateBySlug,
     projectBySlug,
     mediaUrl,
     setTheme,

@@ -12,9 +12,19 @@ import { Colorway } from '@cargo/domain'
 
 const route = useRoute()
 const router = useRouter()
-const { projectBySlug, mediaUrl } = useStudio()
+const { projectBySlug, templateBySlug, mediaUrl, setTheme, site } = useStudio()
 
 const project = computed(() => projectBySlug(String(route.params.slug)))
+
+// A template carries its own theme; apply it while the design is open, then
+// restore whatever the gallery was showing on the way out.
+let restoreTheme: typeof site.value.theme
+onMounted(() => {
+  restoreTheme = site.value.theme
+  const tpl = templateBySlug(String(route.params.slug))
+  if (tpl) setTheme(tpl.theme)
+})
+onBeforeUnmount(() => setTheme(restoreTheme))
 
 const surface = computed(() => {
   if (!project.value) return {}
@@ -49,7 +59,7 @@ const ink = computed(() =>
       </div>
 
       <Row :gap="3" class="mt-16">
-        <Button intent="outline" size="sm" @click="router.push('/')">← All work</Button>
+        <Button intent="outline" size="sm" @click="router.push('/')">‹ Back to gallery</Button>
         <Button intent="quiet" size="sm" @click="router.push('/editor')">Edit this layout →</Button>
       </Row>
     </article>

@@ -94,6 +94,9 @@ importers:
 
   packages/ui:
     dependencies:
+      '@cargo/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@cargo/motion':
         specifier: workspace:*
         version: link:../motion
